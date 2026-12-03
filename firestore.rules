@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function student() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('^[^@]+@uca[.]ac[.]ma$');
+    }
+    function tally(before, after, vote) {
+      return after.diff(before).affectedKeys().hasOnly(['yesVotes', 'noVotes'])
+        && after.yesVotes == before.yesVotes + (vote == 'yes' ? 1 : 0)
+        && after.noVotes == before.noVotes + (vote == 'no' ? 1 : 0);
+    }
+    match /Events/{eventId} {
+      function newBallotMatches() {
+        let path = /databases/$(database)/documents/Events/$(eventId)/Votes/$(request.auth.uid);
+        return !exists(path) && tally(resource.data, request.resource.data, getAfter(path).data.vote);
+      }
+      allow read: if student();
+      allow update: if student() && newBallotMatches();
+      match /Votes/{uid} {
+        function validBallot() {
+          let path = /databases/$(database)/documents/Events/$(eventId);
+          let data = request.resource.data;
+          return data.keys().hasOnly(['vote', 'createdAt']) && data.vote in ['yes', 'no']
+            && data.createdAt == request.time
+            && tally(get(path).data, getAfter(path).data, data.vote);
+        }
+        allow get: if student() && uid == request.auth.uid;
+        allow create: if student() && uid == request.auth.uid && validBallot();
+      }
+    }
+  }
+}

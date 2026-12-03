@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Votes du campus · ENSAS</title><link rel="stylesheet" href="style.css"></head>
+<body><header>ENSAS · Vie étudiante</header><main id="app"><h1>Votes du campus</h1>
+<p id="startup" v-if="!ready">Chargement…</p>
+<template v-else-if="!user"><form @submit.prevent="submit">
+<h2>{{ register ? 'Créer un compte' : 'Se connecter' }}</h2>
+<label>Adresse universitaire<input type="email" autocomplete="username" required v-model.trim="email" placeholder="prenom.nom@uca.ac.ma"></label>
+<label>Mot de passe<input type="password" :autocomplete="register ? 'new-password' : 'current-password'" required minlength="6" v-model="password"></label>
+<button :disabled="busy">{{ register ? 'Créer mon compte' : 'Connexion' }}</button>
+<button type="button" class="secondary" :disabled="busy" @click="register=!register; message=''">{{ register ? 'Déjà inscrit ? Se connecter' : 'Première visite ? Créer un compte' }}</button></form></template>
+<template v-else><nav><span>{{ user.email }}</span><button class="secondary" @click="logout">Déconnexion</button></nav>
+<section v-if="!verified"><h2>Confirme ton adresse</h2><p>Ouvre le lien reçu par e-mail, puis actualise cette page.</p>
+<button :disabled="busy" @click="resend">Renvoyer le lien</button> <button class="secondary" onclick="location.reload()">Actualiser</button></section>
+<template v-else><h2>Événements</h2><p v-if="loading">Chargement des événements…</p><p v-else-if="!events.length && !message">Aucun événement pour le moment.</p>
+<event-card v-for="event in events" :key="user.uid + event.id" :event="event" :uid="user.uid"></event-card></template></template>
+<p role="status">{{ message }}</p></main>
+<template id="card"><article><time>{{ dateLabel }}</time><h3>{{ event.title }}</h3><p>{{ event.description }}</p>
+<div class="choices"><button v-for="choice in ['yes','no']" :disabled="!ready || busy || !!vote" @click="cast(choice)">{{ choice==='yes' ? 'Yes' : 'No' }} · {{ event[choice+'Votes'] }}</button></div>
+<p role="status">{{ error || (vote ? 'Ton vote : ' + vote : '') }}</p></article></template>
+<script type="module" src="app.mjs"></script></body></html>
